@@ -530,3 +530,10 @@ OpenCode v2 的标题请求特征很明确：没有 tools、最多 3 条消息�
 - magpie（gemini/agy/mistral 等其他插件）、dsh-opencode-patch 1.10.1（兼容性 bump）、9fo（宿主状态）：与 zen-free 无关，无需吸收。
 
 **环境事项**：会话 scratch 被清空，GitHub token 与 VPS 密码丢失——合并已在本地完成并验证，**推送与部署待凭据重新提供后执行**。本机到 GitHub 的网络本轮已恢复直连（fetch 成功）。
+
+**v1.5.2 部署（2026-12-04 15:18 CST，用户提供 VPS 凭据后执行）**：
+
+- 生产 `v1.5.2+merge.1`（14,643,360 字节，SHA256 `2863D8D835BCD1D3C005F078821CE36A1497730F0F30F6FD311829A02FEEAFED`，基于 `a70c791`），备份 `/opt/opencode2api/opencode2api.bak-20261204-151856`。
+- 复核：`status=ok`、`models ready/live`（108 个模型）、WARP `ready active=2`、鉴权 200/401、公网 200；面板输出 `?v=v1.5.2_merge.1` 版本化 URL；null-check：big-pickle 与 deepseek-v4.1-flash-free 各一次流式请求 `:null` 计数 **0**；端到端 `anon:200@warp:2a09:bac1:3b60::/64`。
+- 观察项（间歇性确认）：本次重启 `shutdown_failed` 出现 1 次——与上次部署的 0 次交替，符合"WebUI 挂着的长连接恰逢优雅关闭窗口"的假设；仅发生在停止阶段，服务正常重启，无运行时影响，保持观察。
+- 推送：本机直连恢复（GitHub DNS 污染解除），Git 凭据管理器缓存可用，`25b8f0d..a70c791` 直推成功，无需 VPS 中转。
