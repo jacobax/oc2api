@@ -505,3 +505,28 @@ OpenCode v2 的标题请求特征很明确：没有 tools、最多 3 条消息�
 - 提交：`a9e1881` 实现、`7e46f70` 测试、`39918ad` UA bump。
 - 部署：生产 `v1.5.1+nullstrip.1`（14,512,288 字节，SHA256 `508491D75C4AADD57E7AF6050571F16FC004D8604DFDDCFCF8F5FC9B5B2C28CE`），备份 `/opt/opencode2api/opencode2api.bak-20261122-014148`。**真实流验证**：beam-free 与 big-pickle 各一次流式请求，输出帧 `:null` 计数 **0**（旧版每帧至少含 `finish_reason:null`）；鉴权 200/401、公网 200、WARP 正常（anon:200@warp）、`shutdown_failed` 0 次。
 - 推送经 VPS bundle 中转（本机到 GitHub 的 DNS 污染持续，直连路由方案失效）：`969362e..39918ad`，VPS 临时凭据已清理。
+
+## 21. 第四轮：上游 v1.5.2 同步与同类扫描（2026-12-04）
+
+**上游同步**：合并 8 个提交（tag `v1.5.2`），冲突 3 处（gateway.go、README×2）：
+
+- `fac8dd3` #75 **流式续传**：匿名 Chat 流被打断后可安全续传（`ForwardStreamResumable` + `gatewayStreamResumer`，把已送出的部分回答和续写指令放入新的匿名请求），默认关闭。
+- `fc7744a` #196 WARP 可选匿名代理回退与退役处理（opt-in）。
+- `a256090` #193 直连路由支持 IPv4/IPv6 单栈（`direct4`/`direct6`，不回退另一地址族）。
+- `9b44a03` #125 碰撞安全的模型别名与模型回显（`resolveModel`/`RenameStreamModel`/`RenameResponseModel`）。
+- `30d6c08` #116 日志新增可热重载的滚动文件 sink。
+- `a0fbd6b` #113 `keys_direct: true` 把未绑定手动 Key 固定到直连（含模型发现与主动探测）。
+- `2e938ef` #198 Zen/Go 文档 URL 迁移；`7927714` README 去赞助区。
+
+冲突解决：gateway.go 取**组合**——本方 null-strip + 上方 `RenameStreamModel` + 本方 keepalive（顺序：RenameStreamReader → NullStrip（免费模型）→ RenameStreamModel（别名回显）→ KeepAlive）；README 取上游版后补回 `tls_insecure=1` 段落（keepalive 行已在外部自动合并）。验证：`go vet` / `go test ./... -count=1` / `node --check` 全部通过，null-strip 与 keepalive 测试在合并树上照常通过。
+
+**同类扫描**：
+
+- **zen-direct-v2 v1.1.5–v1.1.7**（11-22/25）三个帧质量修复值得对照本仓库协议层：
+  - v1.1.5：上游**并行工具调用漏发 name** → 他们主动补 name（修整轮崩溃）。本仓库的 `streamToolRenameState` 有 name 分片重组，但 name 完全缺失的并行调用走的是 ghost-call 兜底——行为待对照验证。
+  - v1.1.6：出口补 tool-call **id 不变量** + 停止下发 `unknown_tool` 帧（A/B 双策略）。本仓库未做 id 补齐，列为候选。
+  - v1.1.7：断流回归测试与可诊断性转储——方法论可借鉴（我们已覆盖 null-strip，断流场景测试缺失）。
+- **dwisnulabs**（12-04）：WARP 池夜间动态扩到 12–15 hop、cooldown idle hold、并发 429 burn 去重——**运行数据点**：他们实际运行 12–15 个出口的池子（我们 pool_size=4），佐证出口供给并非硬上限；作为 P1（每出口并发上限/池规模）讨论的输入，无直接吸收。
+- magpie（gemini/agy/mistral 等其他插件）、dsh-opencode-patch 1.10.1（兼容性 bump）、9fo（宿主状态）：与 zen-free 无关，无需吸收。
+
+**环境事项**：会话 scratch 被清空，GitHub token 与 VPS 密码丢失——合并已在本地完成并验证，**推送与部署待凭据重新提供后执行**。本机到 GitHub 的网络本轮已恢复直连（fetch 成功）。
